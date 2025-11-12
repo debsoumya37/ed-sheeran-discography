@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ed Sheeran - Ultimate Discography Tracker</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: rgba(255,255,255,0.03);
+            --bg-hover: rgba(255,255,255,0.08);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255,255,255,0.7);
+            --text-muted: rgba(255,255,255,0.4);
+            --border-color: rgba(255,255,255,0.1);
+            --accent-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        }
+
+        body {
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 100vh;
+            background: linear-gradient(180deg, rgba(10,10,10,0.7) 0%, rgba(10,10,10,0.95) 100%), 
+                        url('https://images.unsplash.com/photo-1543302324-4f0f6396e95a?q=80&w=1600&auto=format&fit=crop') center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: 7rem;
+            font-weight: 900;
+            letter-spacing: -0.05em;
+            margin-bottom: 1rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeIn 1.2s ease-out;
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        /* Floating Toolbar */
+        .toolbar {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 3000;
+            display: flex;
+            gap: 10px;
+            transition: all 0.3s;
+        }
+
+        .toolbar.scrolled {
+            top: 80px;
+        }
+
+        .toolbar-btn {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .toolbar-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.1);
+        }
+
+        .toolbar-btn .tooltip {
+            position: absolute;
+            right: 60px;
+            background: rgba(0,0,0,0.9);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .toolbar-btn:hover .tooltip {
+            opacity: 1;
+        }
+
+        /* Progress Bar */
+        .progress-bar-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 2999;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: transform 0.3s ease;
+            transform: translateY(-100%);
+        }
+
+        .progress-bar-container.show {
+            transform: translateY(0);
+        }
+
+        .progress-info {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .level-badge {
+            background: var(--accent-gradient);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-bar {
+            flex-grow: 1;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            margin: 0 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0;
+            background: var(--accent-gradient);
+            transition: width 0.5s ease-out;
+            border-radius: 5px;
+        }
+
+        .progress-stats {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Search Wrapper */
+        .search-wrapper {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 700px;
+            z-index: 2000;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-wrapper.scrolled {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 500px;
+        }
+
+        .search-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.3rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 22px 24px 22px 60px;
+            font-size: 1.1rem;
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.3s;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        #searchInput::placeholder {
+            color: var(--text-muted);
+        }
+
+        #searchInput:focus {
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.3);
+            box-shadow: 0 12px 48px rgba(0,0,0,0.5), 0 0 0 4px rgba(102, 126, 234, 0.2);
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: var(--text-secondary);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .clear-search:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .clear-search.show {
+            display: flex;
+        }
+
+        /* Navigation Pills */
+        .nav-pills {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 40px 20px;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .nav-pills button {
+            padding: 12px 28px;
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-pills button:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+
+        /* Filter & Sort Bar */
+        .filter-bar {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: var(--accent-gradient);
+            color: white;
+            border-color: transparent;
+        }
+
+        .filter-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        /* Stats Dashboard Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 4000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 2rem;
+            cursor: pointer;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 900;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* Album Sections */
+        .albums-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        .album-section {
+            margin-bottom: 100px;
+            opacity: 0;
+            animation: slideUp 0.8s ease-out forwards;
+        }
+
+        .album-section.hidden-by-search {
+            display: none;
+        }
+
+        .album-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 40px;
+            margin-bottom: 30px;
+            padding: 40px;
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+            transition: all 0.4s;
+            position: relative;
+        }
+
+        .album-header:hover {
+            background: var(--bg-hover);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .album-cover-container {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            flex-shrink: 0;
+        }
+
+        .album-cover {
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+            transition: all 0.4s;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+        }
+
+        .album-header:hover .album-cover {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .album-completion-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 60px;
+            height: 60px;
+            background: var(--accent-gradient);
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            animation: bounceIn 0.5s;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .album-completion-badge.show {
+            display: flex;
+        }
+
+        .album-info-header {
+            flex: 1;
+        }
+
+        .album-year {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .album-title {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 16px;
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+
+        .song-count {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .album-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .album-btn {
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .album-btn:hover {
+            background: var(--accent-gradient);
+            border-color: transparent;
+        }
+
+        /* Tracklist */
+        .tracklist {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 12px;
+            list-style: none;
+        }
+
+        .tracklist li {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: all 0.3s;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            gap: 12px;
+            position: relative;
+        }
+
+        .tracklist li.hidden-by-search {
+            display: none;
+        }
+
+        .tracklist li:hover {
+            background: var(--bg-hover);
+            border-color: rgba(255,255,255,0.2);
+            transform: translateX(4px);
+        }
+
+        .tracklist li.listened {
+            opacity: 0.6;
+        }
+
+        .tracklist li.listened .track-name {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .tracklist li.favorite::after {
+            content: '⭐';
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 1rem;
+        }
+
+        /* Checkbox */
+        .song-checkbox {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .song-checkbox:checked {
+            background: var(--accent-gradient);
+            border-color: transparent;
+        }
+
+        .song-checkbox:checked::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 5 Free';
+            font-weight: 900;
+            color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+        }
+
+        /* Track Info */
+        .track-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .track-number {
+            color: var(--text-muted);
+            font-weight: 600;
+            min-width: 30px;
+            font-size: 0.9rem;
+        }
+
+        .track-name {
+            flex: 1;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Music Links */
+        .music-links {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tracklist li:hover .music-links {
+            opacity: 1;
+        }
+
+        .music-link {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            text-decoration: none;
+            font-size: 1rem;
+        }
+
+        .music-link.youtube {
+            background: #FF0000;
+            color: white;
+        }
+
+        .music-link.spotify {
+            background: #1DB954;
+            color: white;
+        }
+
+        .music-link.apple {
+            background: linear-gradient(135deg, #FA243C, #FB5C74);
+            color: white;
+        }
+
+        .music-link:hover {
+            transform: scale(1.2);
+        }
+
+        .favorite-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .tracklist li:hover .favorite-btn {
+            opacity: 0.5;
+        }
+
+        .favorite-btn.active {
+            opacity: 1 !important;
+        }
+
+        /* Achievements */
+        .achievement-toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--bg-primary);
+            border: 2px solid;
+            border-image: var(--accent-gradient) 1;
+            border-radius: 16px;
+            padding: 20px 30px;
+            z-index: 5000;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            animation: slideInRight 0.5s;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .achievement-toast.show {
+            display: flex;
+        }
+
+        .achievement-icon {
+            font-size: 2.5rem;
+        }
+
+        .achievement-text h4 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .achievement-text p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Back to Top */
+        .back-to-top {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 56px;
+            height: 56px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .back-to-top:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-4px);
+        }
+
+        .back-to-top.show {
+            display: flex;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 3.5rem; }
+            .album-header { flex-direction: column; padding: 24px; }
+            .album-cover-container { width: 100%; max-width: 260px; margin: 0 auto; }
+            .album-title { font-size: 2.5rem; text-align: center; }
+            .tracklist { grid-template-columns: 1fr; }
+            .filter-bar { flex-direction: column; }
+            .toolbar { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar-container" id="progressBarContainer">
+        <div class="progress-info">
+            <span id="progressInfo">0/120 Songs</span>
+            <span class="level-badge" id="levelBadge">Level 1</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <div class="progress-stats" id="progressStats">0% • 0h 0m</div>
+    </div>
+
+    <!-- Floating Toolbar -->
+    <div class="toolbar" id="toolbar">
+        <button class="toolbar-btn" onclick="openStatsModal()">
+            <i class="fas fa-chart-bar"></i>
+            <span class="tooltip">Stats Dashboard</span>
+        </button>
+        <button class="toolbar-btn" onclick="randomSong()">
+            <i class="fas fa-random"></i>
+            <span class="tooltip">Random Song</span>
+        </button>
+        <button class="toolbar-btn" onclick="exportData()">
+            <i class="fas fa-download"></i>
+            <span class="tooltip">Export Data</span>
+        </button>
+        <button class="toolbar-btn" onclick="shareProgress()">
+            <i class="fas fa-share-alt"></i>
+            <span class="tooltip">Share Progress</span>
+        </button>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero">
+        <h1>ED SHEERAN</h1>
+        <p>Ultimate Discography Tracker</p>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrapper" id="searchWrapper">
+        <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Search songs, albums..." autocomplete="off">
+            <button class="clear-search" id="clearSearch" onclick="clearSearch()"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <!-- Navigation Pills -->
+    <div class="nav-pills">
+        <button onclick="scrollToAlbum('play')">▶ Play</button>
+        <button onclick="scrollToAlbum('plus')">+ Plus</button>
+        <button onclick="scrollToAlbum('multiply')">× Multiply</button>
+        <button onclick="scrollToAlbum('divide')">÷ Divide</button>
+        <button onclick="scrollToAlbum('collab')">🤝 Collaborations</button>
+        <button onclick="scrollToAlbum('equals')">= Equals</button>
+        <button onclick="scrollToAlbum('subtract')">− Subtract</button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <button class="filter-btn active" onclick="filterByStatus('all')">All Songs</button>
+            <button class="filter-btn" onclick="filterByStatus('listened')">Listened</button>
+            <button class="filter-btn" onclick="filterByStatus('unlistened')">To Listen</button>
+            <button class="filter-btn" onclick="filterByStatus('favorites')">⭐ Favorites</button>
+        </div>
+        <div class="filter-group">
+            <button class="filter-btn" onclick="sortTracks('default')">Default Order</button>
+            <button class="filter-btn" onclick="sortTracks('alpha')">A-Z</button>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div class="modal" id="statsModal" onclick="closeStatsModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeStatsModal()">×</button>
+            <h2 style="margin-bottom: 10px;">📊 Your Listening Stats</h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px;">Track your Ed Sheeran journey</p>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="statTotal">0</div>
+                    <div class="stat-label">Songs Listened</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statPercent">0%</div>
+                    <div class="stat-label">Completion</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statAlbums">0</div>
+                    <div class="stat-label">Albums Complete</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTime">0h</div>
+                    <div class="stat-label">Est. Time</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statFavorites">0</div>
+                    <div class="stat-label">Favorites</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statLevel">1</div>
+                    <div class="stat-label">Level</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 40px;">
+                <h3 style="margin-bottom: 15px;">🏆 Achievements</h3>
+                <div id="achievementsList" style="display: grid; gap: 10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Achievement Toast -->
+    <div class="achievement-toast" id="achievementToast">
+        <div class="achievement-icon" id="achievementIcon">🎉</div>
+        <div class="achievement-text">
+            <h4 id="achievementTitle">Achievement Unlocked!</h4>
+            <p id="achievementDesc">You've done something amazing!</p>
+        </div>
+    </div>
+
+    <!-- Albums Container -->
+    <div class="albums-container" id="albumsContainer">
+        <!-- Albums will be generated by JavaScript -->
+    </div>
+
+    <!-- Back to Top -->
+    <button class="back-to-top" id="backToTop" onclick="scrollToTop()">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- Footer -->
+    <div class="footer" style="text-align: center; padding: 60px 20px; margin-top: 100px; border-top: 1px solid var(--border-color);">
+        <p style="color: var(--text-muted); font-style: italic;">🎵 Track your Ed Sheeran journey • Made with ❤️</p>
+    </div>
+
+    <script>
+        // ==================== DATA STRUCTURE ====================
+        const albumsData = [
+            {
+                id: 'play',
+                title: '▶ Play',
+                year: '2025',
+                cover: 'images/play.jpg', // Leave empty for user to add
+                tracks: [
+                    'Opening', 'Sapphire', 'Azizam', 'Old Phone', 'Symmetry', 'Camera',
+                    'In Other Words', 'A Little More', 'Slowly', "Don't Look Down",
+                    'The Vow', 'For Always', 'Heaven'
+                ]
+            },
+            {
+                id: 'plus',
+                title: '+ (Plus)',
+                year: '2011',
+                cover: 'images/plus.jpg',
+                tracks: [
+                    'The A Team', 'Drunk', 'U.N.I.', 'Grade 8', 'Wake Me Up', 'Small Bump',
+                    'This', 'The City', 'Lego House', "You Need Me, I Don't Need You",
+                    'Kiss Me', 'Give Me Love', 'Autumn Leaves', 'Little Bird', 'Gold Rush', 'Sunburn'
+                ]
+            },
+            {
+                id: 'multiply',
+                title: '× (Multiply)',
+                year: '2014',
+                cover: 'images/x.jpg',
+                tracks: [
+                    'One', "I'm a Mess", 'Sing', "Don't", 'Nina', 'Photograph',
+                    'Bloodstream', 'Tenerife Sea', 'Runaway', 'The Man',
+                    'Thinking Out Loud', 'Afire Love', 'Take It Back', 'Shirtsleeves',
+                    'Even My Dad Does Sometimes', 'I See Fire'
+                ]
+            },
+            {
+                id: 'divide',
+                title: '÷ (Divide)',
+                year: '2017',
+                cover: 'images/divide.jpg',
+                tracks: [
+                    'Eraser', 'Castle on the Hill', 'Dive', 'Shape of You', 'Perfect',
+                    'Galway Girl', 'Happier', 'New Man', "Hearts Don't Break Around Here",
+                    'What Do I Know?', 'How Would You Feel (Paean)', 'Supermarket Flowers',
+                    'Barcelona', 'Bibia Be Ye Ye', 'Nancy Mulligan', 'Save Myself'
+                ]
+            },
+            {
+                id: 'collab',
+                title: '🤝 No.6 Collaborations',
+                year: '2019',
+                cover: 'images/collab.jpg',
+                tracks: [
+                    'Beautiful People (feat. Khalid)', 'South of the Border (feat. Camila Cabello & Cardi B)',
+                    'Cross Me (feat. Chance the Rapper & PnB Rock)', 'Take Me Back to London (feat. Stormzy)',
+                    'Best Part of Me (feat. YEBBA)', "I Don't Care (with Justin Bieber)",
+                    'Antisocial (with Travis Scott)', 'Remember the Name (feat. Eminem & 50 Cent)',
+                    'Feels (feat. Young Thug & J Hus)', 'Put It All on Me (feat. Ella Mai)',
+                    'Nothing on You (feat. Paulo Londra & Dave)', "I Don't Want Your Money (feat. H.E.R.)",
+                    '1000 Nights (feat. Meek Mill & A Boogie wit da Hoodie)',
+                    'Way to Break My Heart (feat. Skrillex)', 'Blow (with Bruno Mars & Chris Stapleton)'
+                ]
+            },
+            {
+                id: 'equals',
+                title: '= (Equals)',
+                year: '2021',
+                cover: 'images/equals.jpg',
+                tracks: [
+                    'Tides', 'Shivers', 'First Times', 'Bad Habits', 'Overpass Graffiti',
+                    'The Joker and The Queen', 'Leave Your Life', 'Collide', '2step',
+                    'Stop the Rain', 'Love in Slow Motion', 'Visiting Hours', 'Sandman',
+                    "Be Right Now"
+                ]
+            },
+            {
+                id: 'subtract',
+                title: '− (Subtract)',
+                year: '2023',
+                cover: 'images/subtract.jpg',
+                tracks: [
+                    'Boat', 'Saltwater', 'Eyes Closed', 'Life Goes On', 'Dusty',
+                    'End of Youth', 'Colourblind', 'Curtains', 'Borderline', 'Spark',
+                    'Vega', 'Sycamore', 'No Strings', 'The Hills of Aberfeldy'
+                ]
+            }
+        ];
+
+        // ==================== STATE MANAGEMENT ====================
+        let trackedSongs = new Set();
+        let favoriteSongs = new Set();
+        let currentFilter = 'all';
+        let achievements = [];
+        const TOTAL_SONGS = albumsData.reduce((sum, album) => sum + album.tracks.length, 0);
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            loadFromStorage();
+            renderAlbums();
+            updateAllStats();
+            checkAchievements();
+            setupEventListeners();
+        }
+
+        // ==================== RENDER ALBUMS ====================
+        function renderAlbums() {
+            const container = document.getElementById('albumsContainer');
+            container.innerHTML = '';
+
+            albumsData.forEach((album, albumIndex) => {
+                const section = document.createElement('div');
+                section.className = 'album-section';
+                section.id = album.id;
+                section.style.animationDelay = `${albumIndex * 0.1}s`;
+
+                const completedInAlbum = album.tracks.filter((_, i) => 
+                    trackedSongs.has(`${album.id}-${i}`)
+                ).length;
+                const isComplete = completedInAlbum === album.tracks.length;
+
+                section.innerHTML = `
+                    <div class="album-header">
+                        <div class="album-cover-container">
+                            ${album.cover ? 
+                                `<img src="${album.cover}" alt="${album.title}" class="album-cover">` :
+                                `<div class="album-cover">${album.title.charAt(0)}</div>`
+                            }
+                            <div class="album-completion-badge ${isComplete ? 'show' : ''}">
+                                <i class="fas fa-trophy"></i>
+                            </div>
+                        </div>
+                        <div class="album-info-header">
+                            <div class="album-year">${album.year}</div>
+                            <h2 class="album-title">${album.title}</h2>
+                            <div class="song-count">${album.tracks.length} tracks • ${completedInAlbum}/${album.tracks.length} listened</div>
+                            <div class="album-actions">
+                                <button class="album-btn" onclick="checkAllInAlbum('${album.id}')">
+                                    <i class="fas fa-check-double"></i> Check All
+                                </button>
+                                <button class="album-btn" onclick="uncheckAllInAlbum('${album.id}')">
+                                    <i class="fas fa-times"></i> Uncheck All
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <ul class="tracklist" id="tracklist-${album.id}">
+                        ${album.tracks.map((track, i) => {
+                            const trackId = `${album.id}-${i}`;
+                            const isListened = trackedSongs.has(trackId);
+                            const isFavorite = favoriteSongs.has(trackId);
+                            return `
+                                <li data-track-id="${trackId}" class="${isListened ? 'listened' : ''} ${isFavorite ? 'favorite' : ''}" data-track-name="${track}">
+                                    <input type="checkbox" class="song-checkbox" id="checkbox-${trackId}" 
+                                        ${isListened ? 'checked' : ''} onchange="toggleTrack('${trackId}')">
+                                    <div class="track-info">
+                                        <span class="track-number">${String(i + 1).padStart(2, '0')}</span>
+                                        <span class="track-name">${track}</span>
+                                    </div>
+                                    <button class="favorite-btn ${isFavorite ? 'active' : ''}" onclick="toggleFavorite('${trackId}')">
+                                        ${isFavorite ? '⭐' : '☆'}
+                                    </button>
+                                    <div class="music-links">
+                                        <a href="https://www.youtube.com/results?search_query=Ed+Sheeran+${encodeURIComponent(track)}" 
+                                           target="_blank" class="music-link youtube" title="YouTube">
+                                            <i class="fab fa-youtube"></i>
+                                        </a>
+                                        <a href="https://open.spotify.com/search/${encodeURIComponent('Ed Sheeran ' + track)}" 
+                                           target="_blank" class="music-link spotify" title="Spotify">
+                                            <i class="fab fa-spotify"></i>
+                                        </a>
+                                        <a href="https://music.apple.com/search?term=${encodeURIComponent('Ed Sheeran ' + track)}" 
+                                           target="_blank" class="music-link apple" title="Apple Music">
+                                            <i class="fab fa-apple"></i>
+                                        </a>
+                                    </div>
+                                </li>
+                            `;
+                        }).join('')}
+                    </ul>
+                `;
+
+                container.appendChild(section);
+            });
+        }
+
+        // ==================== TRACK MANAGEMENT ====================
+        function toggleTrack(trackId) {
+            if (trackedSongs.has(trackId)) {
+                trackedSongs.delete(trackId);
+            } else {
+                trackedSongs.add(trackId);
+                playSuccessSound();
+            }
+            saveToStorage();
+            updateAllStats();
+            checkAchievements();
+            updateTrackUI(trackId);
+        }
+
+        function updateTrackUI(trackId) {
+            const li = document.querySelector(`li[data-track-id="${trackId}"]`);
+            if (!li) return;
+            
+            const isListened = trackedSongs.has(trackId);
+            li.classList.toggle('listened', isListened);
+        }
+
+        function toggleFavorite(trackId) {
+            event.stopPropagation();
+            if (favoriteSongs.has(trackId)) {
+                favoriteSongs.delete(trackId);
+            } else {
+                favoriteSongs.add(trackId);
+            }
+            saveToStorage();
+            renderAlbums();
+        }
+
+        function checkAllInAlbum(albumId) {
+            const album = albumsData.find(a => a.id === albumId);
+            album.tracks.forEach((_, i) => {
+                trackedSongs.add(`${albumId}-${i}`);
+            });
+            saveToStorage();
+            renderAlbums();
+            updateAllStats();
+            checkAchievements();
+            celebrateConfetti();
+        }
+
+        function uncheckAllInAlbum(albumId) {
+            const album = albumsData.find(a => a.id === albumId);
+            album.tracks.forEach((_, i) => {
+                trackedSongs.delete(`${albumId}-${i}`);
+            });
+            saveToStorage();
+            renderAlbums();
+            updateAllStats();
+        }
+
+        // ==================== STATS & PROGRESS ====================
+        function updateAllStats() {
+            const completedCount = trackedSongs.size;
+            const percentage = ((completedCount / TOTAL_SONGS) * 100).toFixed(1);
+            const estimatedMinutes = completedCount * 3.5; // Average song length
+            const hours = Math.floor(estimatedMinutes / 60);
+            const minutes = Math.floor(estimatedMinutes % 60);
+            const level = Math.floor(completedCount / 10) + 1;
+
+            // Progress bar
+            document.getElementById('progressBarFill').style.width = `${percentage}%`;
+            document.getElementById('progressInfo').textContent = `${completedCount}/${TOTAL_SONGS} Songs`;
+            document.getElementById('levelBadge').textContent = `Level ${level}`;
+            document.getElementById('progressStats').textContent = `${percentage}% • ${hours}h ${minutes}m`;
+
+            // Modal stats
+            document.getElementById('statTotal').textContent = completedCount;
+            document.getElementById('statPercent').textContent = `${percentage}%`;
+            document.getElementById('statTime').textContent = `${hours}h`;
+            document.getElementById('statFavorites').textContent = favoriteSongs.size;
+            document.getElementById('statLevel').textContent = level;
+
+            // Albums complete
+            const completedAlbums = albumsData.filter(album => {
+                return album.tracks.every((_, i) => trackedSongs.has(`${album.id}-${i}`));
+            }).length;
+            document.getElementById('statAlbums').textContent = completedAlbums;
+
+            // Check milestones
+            checkMilestones(percentage);
+        }
+
+        // ==================== ACHIEVEMENTS ====================
+        const achievementsList = [
+            { id: 'first', title: '🎵 First Steps', desc: 'Listen to your first song', check: () => trackedSongs.size >= 1 },
+            { id: 'five', title: '🔥 Getting Started', desc: 'Listen to 5 songs', check: () => trackedSongs.size >= 5 },
+            { id: 'ten', title: '⭐ Music Lover', desc: 'Listen to 10 songs', check: () => trackedSongs.size >= 10 },
+            { id: 'album', title: '🏆 Album Master', desc: 'Complete your first album', check: () => {
+                return albumsData.some(album => 
+                    album.tracks.every((_, i) => trackedSongs.has(`${album.id}-${i}`))
+                );
+            }},
+            { id: 'half', title: '🎯 Halfway There', desc: 'Complete 50% of all songs', check: () => (trackedSongs.size / TOTAL_SONGS) >= 0.5 },
+            { id: 'favorite', title: '💖 Curator', desc: 'Add 5 favorites', check: () => favoriteSongs.size >= 5 },
+            { id: 'complete', title: '👑 Ultimate Fan', desc: 'Complete entire discography', check: () => trackedSongs.size === TOTAL_SONGS }
+        ];
+
+        function checkAchievements() {
+            achievementsList.forEach(achievement => {
+                if (achievement.check() && !achievements.includes(achievement.id)) {
+                    achievements.push(achievement.id);
+                    showAchievement(achievement);
+                    saveToStorage();
+                }
+            });
+            updateAchievementsList();
+        }
+
+        function showAchievement(achievement) {
+            const toast = document.getElementById('achievementToast');
+            document.getElementById('achievementIcon').textContent = achievement.title.split(' ')[0];
+            document.getElementById('achievementTitle').textContent = achievement.title;
+            document.getElementById('achievementDesc').textContent = achievement.desc;
+            
+            toast.classList.add('show');
+            celebrateConfetti();
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        function updateAchievementsList() {
+            const list = document.getElementById('achievementsList');
+            list.innerHTML = achievementsList.map(a => `
+                <div style="padding: 15px; background: var(--bg-secondary); border-radius: 12px; display: flex; align-items: center; gap: 15px; opacity: ${achievements.includes(a.id) ? '1' : '0.4'};">
+                    <span style="font-size: 2rem;">${achievements.includes(a.id) ? a.title.split(' ')[0] : '🔒'}</span>
+                    <div>
+                        <div style="font-weight: 600;">${a.title}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">${a.desc}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function checkMilestones(percentage) {
+            const milestones = [25, 50, 75, 100];
+            milestones.forEach(milestone => {
+                if (percentage >= milestone && !achievements.includes(`milestone-${milestone}`)) {
+                    achievements.push(`milestone-${milestone}`);
+                    showAchievement({
+                        title: `🎊 ${milestone}% Complete!`,
+                        desc: `You've listened to ${milestone}% of Ed Sheeran's discography!`
+                    });
+                }
+            });
+        }
+
+        // ==================== SEARCH & FILTER ====================
+        function setupEventListeners() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', filterSongs);
+            searchInput.addEventListener('input', () => {
+                document.getElementById('clearSearch').classList.toggle('show', searchInput.value.length > 0);
+            });
+
+            window.addEventListener('scroll', handleScroll);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', handleKeyboard);
+        }
+
+        function filterSongs() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            
+            albumsData.forEach(album => {
+                const section = document.getElementById(album.id);
+                const tracks = section.querySelectorAll('.tracklist li');
+                let visibleCount = 0;
+
+                tracks.forEach(track => {
+                    const trackName = track.getAttribute('data-track-name').toLowerCase();
+                    const trackId = track.getAttribute('data-track-id');
+                    const matchesSearch = trackName.includes(query) || album.title.toLowerCase().includes(query);
+                    const matchesFilter = filterMatch(trackId);
+
+                    if (matchesSearch && matchesFilter) {
+                        track.style.display = 'flex';
+                        visibleCount++;
+                    } else {
+                        track.style.display = 'none';
+                    }
+                });
+
+                section.style.display = visibleCount > 0 ? 'block' : 'none';
+            });
+        }
+
+        function filterByStatus(status) {
+            currentFilter = status;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            filterSongs();
+        }
+
+        function filterMatch(trackId) {
+            switch(currentFilter) {
+                case 'listened': return trackedSongs.has(trackId);
+                case 'unlistened': return !trackedSongs.has(trackId);
+                case 'favorites': return favoriteSongs.has(trackId);
+                default: return true;
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            filterSongs();
+        }
+
+        function sortTracks(method) {
+            // Implementation for sorting would go here
+            // This is a placeholder for the sorting functionality
+        }
+
+        // ==================== UTILITIES ====================
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function scrollToAlbum(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                const offset = 120;
+                const elementPosition = element.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - offset;
+                window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+            }
+        }
+
+        function handleScroll() {
+            const isScrolled = window.scrollY > 50;
+            document.getElementById('searchWrapper').classList.toggle('scrolled', isScrolled);
+            document.getElementById('progressBarContainer').classList.toggle('show', isScrolled);
+            document.getElementById('backToTop').classList.toggle('show', isScrolled);
+            document.getElementById('toolbar').classList.toggle('scrolled', isScrolled);
+        }
+
+        function handleKeyboard(e) {
+            // Space to play/pause, arrow keys to navigate, etc.
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+                e.preventDefault();
+                // Navigate to next unchecked song
+            }
+        }
+
+        function randomSong() {
+            const unlistened = [];
+            albumsData.forEach(album => {
+                album.tracks.forEach((track, i) => {
+                    const trackId = `${album.id}-${i}`;
+                    if (!trackedSongs.has(trackId)) {
+                        unlistened.push({ album, track, index: i });
+                    }
+                });
+            });
+
+            if (unlistened.length === 0) {
+                alert('🎉 You\'ve listened to everything!');
+                return;
+            }
+
+            const random = unlistened[Math.floor(Math.random() * unlistened.length)];
+            scrollToAlbum(random.album.id);
+            
+            setTimeout(() => {
+                const trackElement = document.querySelector(`li[data-track-id="${random.album.id}-${random.index}"]`);
+                trackElement.style.background = 'var(--accent-gradient)';
+                trackElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                setTimeout(() => {
+                    trackElement.style.background = '';
+                }, 2000);
+            }, 500);
+        }
+
+        function celebrateConfetti() {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        }
+
+        function playSuccessSound() {
+            // Placeholder for sound effect
+        }
+
+        // ==================== MODALS ====================
+        function openStatsModal() {
+            document.getElementById('statsModal').classList.add('show');
+        }
+
+        function closeStatsModal(e) {
+            if (!e || e.target.id === 'statsModal') {
+                document.getElementById('statsModal').classList.remove('show');
+            }
+        }
+
+        // ==================== EXPORT & SHARE ====================
+        function exportData() {
+            const data = {
+                tracked: Array.from(trackedSongs),
+                favorites: Array.from(favoriteSongs),
+                achievements: achievements,
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ed-sheeran-tracker-${Date.now()}.json`;
+            a.click();
+        }
+
+        function shareProgress() {
+            const percentage = ((trackedSongs.size / TOTAL_SONGS) * 100).toFixed(1);
+            const text = `🎵 I've listened to ${percentage}% of Ed Sheeran's discography! (${trackedSongs.size}/${TOTAL_SONGS} songs)\n\nTrack your progress: `;
+            
+            if (navigator.share) {
+                navigator.share({ title: 'Ed Sheeran Tracker', text: text });
+            } else {
+                navigator.clipboard.writeText(text);
+                alert('✓ Progress copied to clipboard!');
+            }
+        }
+
+        // ==================== STORAGE ====================
+        function saveToStorage() {
+            localStorage.setItem('edSheeranTracked', JSON.stringify(Array.from(trackedSongs)));
+            localStorage.setItem('edSheeranFavorites', JSON.stringify(Array.from(favoriteSongs)));
+            localStorage.setItem('edSheeranAchievements', JSON.stringify(achievements));
+        }
+
+        function loadFromStorage() {
+            const tracked = localStorage.getItem('edSheeranTracked');
+            const favorites = localStorage.getItem('edSheeranFavorites');
+            const achieves = localStorage.getItem('edSheeranAchievements');
+            
+            if (tracked) trackedSongs = new Set(JSON.parse(tracked));
+            if (favorites) favoriteSongs = new Set(JSON.parse(favorites));
+            if (achieves) achievements = JSON.parse(achieves);
+        }
+
+        // ==================== START APP ====================
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
